@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수면 기록</title>
+<meta name="claude:search" content="자기 전에 하루 컨디션, 스트레스, 낮잠, 졸음, 공부량, 휴대폰과 노트북 사용 시간, 잠든 시각을 기록하는 개인 수면 일지입니다. 지난 기록을 날짜별로 보고 빠진 날을 채울 수 있으며, 컨디션이 좋은 날과 나쁜 날을 항목별로 비교하는 분석 화면이 있습니다. 짙은 밤색 바탕에 지금 자면 몇 시간 잘 수 있는지 보여주는 띠가 있는 수면 다이어리, 수면 트래커입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f2a31;--panel:#15363f;--panel2:#1b434d;--line:#2b5662;--ink:#eaf4f2;--mute:#a6c4c3;--moon:#cdbdff;--moonink:#1c1540;--warm:#ff9a86;--warmink:#3a1209;--focus:#fff1a8;
+--c1:#ff9a86;--c2:#f2b8a8;--c3:#a6c4c3;--c4:#b8aef2;--c5:#cdbdff;--serif:'Hahmlet',Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.1;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding-block:14px}
+header h1{font-size:24px}
+nav{display:flex;gap:4px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;color:var(--mute);text-decoration:none;font-weight:500}
+nav a[aria-current=page]{background:var(--panel2);color:var(--ink)}
+.note{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--panel);color:var(--mute);font-size:14px}
+section[hidden]{display:none}
+main{padding-bottom:64px}
+
+/* hero */
+.hero{padding-block:clamp(22px,4vw,44px) 8px}
+.when{margin:0 0 6px;color:var(--mute);font-weight:500}
+.big{font-family:var(--serif);font-weight:600;font-size:clamp(44px,9vw,76px);line-height:1;letter-spacing:-.01em}
+.cap{margin:10px 0 0;color:var(--mute)}
+.strip{position:relative;margin:26px 0 30px;height:44px}
+.track{position:absolute;inset:8px 0 8px 0;border-radius:14px;background:var(--panel)}
+.band{position:absolute;top:8px;bottom:8px;border-radius:14px;background:var(--moon)}
+.nowm{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);transform:translateX(-1px)}
+.tick{position:absolute;top:46px;transform:translateX(-50%);font-size:13px;color:var(--mute)}
+.tick:first-child{transform:none}.tick:last-child{transform:translateX(-100%)}
+
+/* form */
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:22px}
+fieldset{margin:0;border:0;padding:18px;border-radius:16px;background:var(--panel);display:grid;gap:16px;align-content:start}
+legend{float:left;width:100%;padding:0;font-family:var(--serif);font-size:20px;font-weight:600}
+.q{display:grid;gap:8px}
+.q>.lab{font-weight:500}
+.q>.lab small,.hint{color:var(--mute);font-weight:400;font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 0;min-width:max-content;cursor:pointer}
+.seg input,.tog input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);text-align:center;line-height:1.2}
+.seg span b{font-family:var(--serif);font-size:20px;font-weight:600}
+.seg span small{font-size:13px;color:var(--mute)}
+.seg input:checked+span{background:var(--k,var(--moon));border-color:var(--k,var(--moon));color:var(--moonink)}
+.seg input:checked+span small{color:inherit}
+.seg input:focus-visible+span,.tog input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+.tog{display:block;cursor:pointer}
+.tog span{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);font-weight:500}
+.tog span::before{content:"";flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--mute)}
+.tog input:checked+span{border-color:var(--moon)}
+.tog input:checked+span::before{background:var(--moon) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%231c1540' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--moon)}
+.sub{padding-left:14px;border-left:2px solid var(--line)}
+select,input[type=number],input[type=time],textarea{width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+textarea{min-height:88px;resize:vertical}
+.hm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hm label{display:flex;align-items:center;gap:8px}
+.hm label input{flex:1}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:4px 0}
+.btn{min-height:52px;padding:0 22px;border-radius:26px;border:1px solid var(--line);background:transparent;font-weight:600;cursor:pointer}
+.btn.main{background:var(--moon);border-color:var(--moon);color:var(--moonink);font-size:18px;padding:0 30px}
+.btn.danger{color:var(--warm);border-color:transparent}
+.btn.small{min-height:44px;padding:0 16px;font-size:15px}
+.bedset{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bedset input{width:auto;min-width:140px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:24px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+
+/* history */
+.hhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;padding-block:clamp(22px,4vw,40px) 16px}
+.hhead h2{font-size:clamp(32px,5vw,44px)}
+#list{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) auto;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;border-radius:14px;border:0;background:var(--panel);text-align:start;cursor:pointer}
+.row.miss{background:transparent;border:1px dashed var(--line);color:var(--mute)}
+.row .d{font-weight:600}
+.row .d small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.row .s{color:var(--mute);font-size:15px}
+.row .s b{color:var(--ink);font-weight:600}
+.dots{display:flex;gap:6px;align-items:center;justify-content:end}
+.dot{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--k);color:var(--moonink);font-family:var(--serif);font-weight:600}
+.dot.st{background:transparent;border:2px solid var(--line);color:var(--mute);font-size:14px}
+.fill{color:var(--moon);font-weight:600}
+
+/* analysis */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0 8px}
+.fig{padding:14px 16px;border-radius:14px;background:var(--panel)}
+.fig b{display:block;font-family:var(--serif);font-size:30px;font-weight:600;line-height:1.1}
+.fig span{color:var(--mute);font-size:14px}
+.block{margin-top:34px}
+.block h3{font-size:24px;margin-bottom:6px}
+.block>p{margin:0 0 14px;color:var(--mute);max-width:68ch}
+.chart{width:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-bottom:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.cmp{display:grid;gap:4px}
+.cr{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) minmax(0,12em);gap:6px 16px;align-items:center;padding:10px 14px;border-radius:12px}
+.cr.hot{background:var(--panel)}
+.cr .n small{display:block;color:var(--mute);font-size:13px}
+.cr .v{font-size:14px;color:var(--mute);text-align:end}
+.cr .v b{color:var(--ink);font-weight:600}
+.cr .flag{color:var(--moon);font-weight:600;font-size:13px}
+.dumb{position:relative;height:28px}
+.dumb::before{content:"";position:absolute;left:0;right:0;top:13px;height:2px;background:var(--line)}
+.dumb .ln{position:absolute;top:12px;height:4px;background:var(--mute);border-radius:2px}
+.dumb .g,.dumb .b{position:absolute;top:5px;width:18px;height:18px;border-radius:50%;transform:translateX(-50%)}
+.dumb .g{background:var(--moon)}.dumb .b{background:var(--warm)}
+.bars{display:grid;gap:8px}
+.br{display:grid;grid-template-columns:6em minmax(0,1fr) 6.5em;gap:12px;align-items:center}
+.br .tr{height:22px;border-radius:6px;background:var(--panel);overflow:hidden}
+.br .tr i{display:block;height:100%;background:var(--k,var(--moon));border-radius:6px}
+.br span:last-child{font-size:14px;color:var(--mute);text-align:end}
+.verdict{padding:16px 18px;border-radius:14px;background:var(--panel);max-width:68ch}
+.verdict b{color:var(--moon)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:24px 32px}
+.empty{padding:28px 20px;border-radius:16px;border:1px dashed var(--line);color:var(--mute);text-align:center}
+@media(max-width:600px){
+ .row{grid-template-columns:minmax(0,1fr) auto}.row .s{grid-column:1/-1;grid-row:2}
+ .cr{grid-template-columns:minmax(0,1fr) auto}.cr .dumb{grid-column:1/-1;grid-row:2}
+ .tick{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>수면 기록</h1>
+ <nav aria-label="화면">
+  <a href="#log" id="n-log">오늘 밤</a>
+  <a href="#history" id="n-history">지난 기록</a>
+  <a href="#analysis" id="n-analysis">분석</a>
+ </nav>
+</div></header>
+<main class="wrap">
+ <p class="note" id="storeNote" hidden></p>
+
+ <section id="v-log">
+  <div class="hero">
+   <p class="when" id="when"></p>
+   <div class="big" id="bigNum"></div>
+   <p class="cap" id="bigCap"></p>
+   <div class="strip" id="strip" aria-hidden="true"></div>
+  </div>
+  <form id="f" novalidate>
+   <fieldset>
+    <legend>오늘 하루</legend>
+    <div class="q"><span class="lab">컨디션 <small>낮 12시부터 밤 12시까지</small></span><div id="g-cond"></div></div>
+    <div class="q"><span class="lab">스트레스</span><div id="g-stress"></div></div>
+    <div class="q"><label class="lab" for="wake">오늘 아침 일어난 시각</label><select id="wake"></select></div>
+   </fieldset>
+   <fieldset>
+    <legend>낮에 잔 것</legend>
+    <div class="q"><label class="tog"><input type="checkbox" id="napOn"><span>낮잠 잤음</span></label>
+     <div class="sub" id="napBox" hidden><div id="g-nap"></div></div></div>
+    <div class="q"><label class="tog"><input type="checkbox" id="dozeOn"><span>졸았음</span></label>
+     <div class="sub" id="dozeBox" hidden><div id="g-doze"></div></div></div>
+    <p class="hint">졸음은 수면 시간에 넣지 않고 따로 셉니다.</p>
+   </fieldset>
+   <fieldset>
+    <legend>오늘 한 것</legend>
+    <div class="q"><span class="lab">공부량</span><div id="g-study"></div></div>
+    <div class="q"><span class="lab">휴대폰 사용 시간 <small>디지털 웰빙 기준</small></span>
+     <div class="hm"><label><input type="number" id="phoneH" min="0" max="24" inputmode="numeric" aria-label="휴대폰 시간">시간</label><label><input type="number" id="phoneM" min="0" max="59" inputmode="numeric" aria-label="휴대폰 분">분</label></div></div>
+    <div class="q"><span class="lab">노트북 사용 시간</span>
+     <div class="hm"><label><input type="number" id="laptopH" min="0" max="24" inputmode="numeric" aria-label="노트북 시간">시간</label><label><input type="number" id="laptopM" min="0" max="59" inputmode="numeric" aria-label="노트북 분">분</label></div></div>
+    <label class="tog"><input type="checkbox" id="snack"><span>야식 먹음</span></label>
+   </fieldset>
+   <fieldset>
+    <legend>자기 직전</legend>
+    <div class="q"><span class="lab">무엇을 했나요</span><div id="g-act"></div></div>
+    <div class="q"><span class="lab">얼마나 졸린가요</span><div id="g-sleepy"></div></div>
+    <div class="q"><label class="lab" for="memo">메모</label><textarea id="memo" placeholder="특별한 일이 있었다면"></textarea></div>
+   </fieldset>
+   <div class="acts">
+    <button type="button" class="btn main" id="sleepNow">지금 잔다</button>
+    <div class="bedset"><label for="bed" class="hint">잠든 시각</label><input type="time" id="bed"><button type="button" class="btn small" id="saveBtn">저장</button></div>
+    <button type="button" class="btn small" id="backBtn" hidden>오늘 밤 기록으로</button>
+    <button type="button" class="btn small danger" id="delBtn" hidden>이 날 기록 지우기</button>
+   </div>
+  </form>
+ </section>
+
+ <section id="v-history" hidden>
+  <div class="hhead"><h2>지난 기록</h2>
+   <div><button type="button" class="btn small" id="csvSave" hidden>CSV 내려받기</button> <button type="button" class="btn small" id="csvCopy">CSV 복사</button></div></div>
+  <div id="list"></div>
+ </section>
+
+ <section id="v-analysis" hidden>
+  <div class="hhead"><h2 id="aTitle"></h2></div>
+  <p class="cap" id="aSub"></p>
+  <div class="figs" id="figs"></div>
+  <div class="block"><h3>최근 4주</h3><p>막대는 전날 밤 수면 시간, 점은 그날 컨디션입니다.</p>
+   <div class="legend"><span><i style="background:var(--panel2)"></i>수면 시간</span><span><i style="background:var(--moon)"></i>컨디션</span></div>
+   <svg class="chart" id="trend" height="220" role="img" aria-label="최근 4주 수면 시간과 컨디션"></svg></div>
+  <div class="block"><h3>좋은 날과 나쁜 날 비교</h3>
+   <p>컨디션 4~5점인 날과 1~2점인 날의 평균을 항목별로 나란히 놓았습니다. 차이가 큰 항목이 위로 옵니다. 같은 날 항목(스트레스, 낮잠 등)은 원인일 수도, 결과일 수도 있습니다.</p>
+   <div class="legend"><span><i style="background:var(--moon)"></i>좋은 날</span><span><i style="background:var(--warm)"></i>나쁜 날</span></div>
+   <div class="cmp" id="cmp"></div></div>
+  <div class="block two">
+   <div><h3>자기 직전 활동별</h3><p>전날 밤 자기 직전 활동에 따른 다음 날 평균 컨디션입니다.</p><div class="bars" id="byAct"></div></div>
+   <div><h3>요일별</h3><p>요일마다 평균 컨디션입니다.</p><div class="bars" id="byDay"></div></div>
+  </div>
+  <div class="block"><h3>패턴이 바뀌면 컨디션이 좋아질까</h3>
+   <p>수면 중간 시점(잠든 시각과 일어난 시각의 가운데)이 그 전날 밤보다 얼마나 움직였는지와 다음 날 컨디션을 비교합니다. 수면 시간이 같이 바뀌어서 생긴 착시인지도 따로 확인합니다.</p>
+   <div class="two">
+    <div><svg class="chart" id="scatter" height="240" role="img" aria-label="수면 중간 시점 변화량과 컨디션"></svg></div>
+    <div><div class="verdict" id="verdict"></div><div class="bars" id="after" style="margin-top:18px"></div></div>
+   </div></div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const WD=['일','월','화','수','목','금','토'];
+const md=k=>{const d=parse(k);return (d.getMonth()+1)+'/'+d.getDate()};
+const mdw=k=>md(k)+'('+WD[parse(k).getDay()]+')';
+const clock=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const dur=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?(h+'시간'+(m?' '+m+'분':'')):m+'분'};
+
+const COND=[[1,'1','아주 나쁨'],[2,'2','나쁨'],[3,'3','보통'],[4,'4','좋음'],[5,'5','아주 좋음']];
+const STRESS=[[1,'1','거의 없음'],[2,'2','조금'],[3,'3','보통'],[4,'4','많음'],[5,'5','아주 많음']];
+const NAP=['0~30분','30~60분','60~90분','90~120분','120분+'],NAPMID=[15,45,75,105,135];
+const DOZE=['잠깐','여러 번','오래'];
+const STUDY=['안 함','~1시간','1~3시간','3~5시간','5시간+'],STUDYMID=[0,.5,2,4,6];
+const ACT=[['read','독서'],['study','공부'],['game','게임'],['net','인터넷'],['etc','기타']],ACTN=Object.fromEntries(ACT);
+const SLEEPY=['안 졸림','보통','많이 졸림'];
+const WAKE_DEFAULT=480,WAKE_GUESS=480;
+
+const seg=(name,opts,color)=>'<div class="seg">'+opts.map(([v,t,s])=>'<label'+(color?' style="--k:var(--c'+v+')"':'')+'><input type="radio" name="'+name+'" id="'+name+'-'+v+'" value="'+v+'"><span>'+(s?'<b>'+t+'</b><small>'+s+'</small>':t)+'</span></label>').join('')+'</div>';
+$('g-cond').innerHTML=seg('cond',COND,1);
+$('g-stress').innerHTML=seg('stress',STRESS);
+$('g-nap').innerHTML=seg('nap',NAP.map((t,i)=>[i,t]));
+$('g-doze').innerHTML=seg('doze',DOZE.map((t,i)=>[i,t]));
+$('g-study').innerHTML=seg('study',STUDY.map((t,i)=>[i,t]));
+$('g-act').innerHTML=seg('act',ACT);
+$('g-sleepy').innerHTML=seg('sleepy',SLEEPY.map((t,i)=>[i,t]));
+{let o='<option value="">선택</option>';for(let m=0;m<=720;m+=10)o+='<option value="'+m+'">'+clock(m)+'</option>';$('wake').innerHTML=o}
+
+const S={days:{},mode:'wait',db:null,base:'',view:'log',date:null,draft:null};
+const f=$('f');
+
+// day the record belongs to: before noon still counts as the previous day
+const recDay=(now=new Date())=>{const d=new Date(now);if(d.getHours()<12)d.setDate(d.getDate()-1);return key(d)};
+const minsInto=(k,now=new Date())=>(now-parse(k))/60000;
+
+// ---------- form ----------
+const rv=n=>{const e=f.querySelector('input[name='+n+']:checked');return e?e.value:null};
+const setR=(n,v)=>f.querySelectorAll('input[name='+n+']').forEach(e=>e.checked=v!=null&&String(v)===e.value);
+const num=id=>{const v=$(id).value;return v===''?null:Math.max(0,Number(v))};
+const hm=p=>{const h=num(p+'H'),m=num(p+'M');return h==null&&m==null?null:Math.round((h||0)*60+(m||0))};
+function readForm(){
+ const n=x=>x==null?null:Number(x);
+ const bedV=$('bed').value;let bed=null;
+ if(bedV){const[h,m]=bedV.split(':').map(Number);bed=h*60+m+(h<12?1440:0)}
+ return{cond:n(rv('cond')),stress:n(rv('stress')),wake:$('wake').value===''?null:Number($('wake').value),
+  nap:$('napOn').checked?n(rv('nap')):null,napOn:$('napOn').checked,doze:$('dozeOn').checked?n(rv('doze')):null,dozeOn:$('dozeOn').checked,
+  study:n(rv('study')),phone:hm('phone'),laptop:hm('laptop'),snack:$('snack').checked,act:rv('act'),sleepy:n(rv('sleepy')),
+  memo:$('memo').value.trim(),bed};
+}
+function fillForm(r,k){
+ r=r||{};
+ setR('cond',r.cond);setR('stress',r.stress);setR('nap',r.nap);setR('doze',r.doze);setR('study',r.study);setR('act',r.act);setR('sleepy',r.sleepy);
+ let w=r.wake;if(w==null&&!r.savedAt&&parse(k).getDay()!==0)w=WAKE_DEFAULT;
+ $('wake').value=w==null?'':String(w);
+ $('napOn').checked=r.napOn??r.nap!=null;$('dozeOn').checked=r.dozeOn??r.doze!=null;
+ const sp=(p,v)=>{$(p+'H').value=v==null?'':Math.floor(v/60);$(p+'M').value=v==null?'':v%60};
+ sp('phone',r.phone);sp('laptop',r.laptop);
+ $('snack').checked=!!r.snack;$('memo').value=r.memo||'';
+ $('bed').value=r.bed==null?'':clock(r.bed);
+ toggles();
+}
+function toggles(){$('napBox').hidden=!$('napOn').checked;$('dozeBox').hidden=!$('dozeOn').checked}
+f.addEventListener('change',()=>{toggles();S.draft=readForm();drawHero()});
+f.addEventListener('input',()=>{S.draft=readForm()});
+
+// ---------- nights ----------
+function night(k){
+ const a=S.days[k];if(!a||a.bed==null)return null;
+ const w=S.days[add(k,1)]?.wake;
+ if(w==null)return{bed:a.bed,wake:null,len:null,mid:null};
+ const end=1440+w,len=end-a.bed;
+ if(len<=0||len>1200)return{bed:a.bed,wake:w,len:null,mid:null};
+ return{bed:a.bed,wake:w,len,mid:(a.bed+end)/2};
+}
+
+// ---------- hero ----------
+function drawHero(){
+ const k=S.date,today=k===recDay(),r=S.draft||{};
+ $('when').textContent=(today?'오늘 밤 ':'')+mdw(k)+' → '+mdw(add(k,1))+' 밤'+(today?'':' 기록 수정 중');
+ const next=S.days[add(k,1)]?.wake;
+ const wake=next??WAKE_GUESS, guess=next==null;
+ const now=minsInto(k);
+ const bed=r.bed??(today?now:null);
+ let big,cap;
+ if(bed==null){big='잠든 시각 없음';cap='아래에서 잠든 시각을 넣으면 수면 시간을 계산합니다.'}
+ else{
+  const len=1440+wake-bed;
+  if(len<=0){big='기상 시각 지남';cap=clock(wake)+' 기상 기준으로는 이미 지난 시각입니다.'}
+  else{big=dur(len);
+   cap=(r.bed==null?'지금 자면 ':clock(bed)+'에 잠들어 ')+mdw(add(k,1))+' '+clock(wake)+(guess?' 기상 기준':'에 일어남')+(guess&&parse(add(k,1)).getDay()===0?' (일요일은 정해진 시각이 없어 08:00로 가정)':'');}
+ }
+ $('bigNum').textContent=big;$('bigCap').textContent=cap;
+ const S0=1080,SPAN=1080,pos=m=>Math.max(0,Math.min(100,(m-S0)/SPAN*100));
+ let h='<div class="track"></div>';
+ if(bed!=null&&1440+wake>bed)h+='<div class="band" style="left:'+pos(bed)+'%;width:'+(pos(1440+wake)-pos(bed))+'%"></div>';
+ if(today&&now>=S0&&now<=S0+SPAN)h+='<div class="nowm" style="left:'+pos(now)+'%"></div>';
+ h+=[18,21,24,27,30,33,36].map(x=>'<span class="tick" style="left:'+pos(x*60)+'%">'+pad(x%24)+'시</span>').join('');
+ $('strip').innerHTML=h;
+ $('sleepNow').hidden=!today;
+ $('backBtn').hidden=today;
+ $('delBtn').hidden=!S.days[k];
+ $('saveBtn').textContent=today?'저장만 하기':'저장';
+}
+setInterval(()=>{if(S.view==='log')drawHero()},30000);
+
+// ---------- storage ----------
+const LS='sleeplog.v1';
+function useLocal(why){
+ if(S.mode==='db')return;
+ S.mode='local';
+ try{S.days=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){S.days={}}
+ const n=$('storeNote');n.hidden=false;
+ n.textContent=why==='nodb'?'계정 저장소에 연결하지 못해 이 브라우저에만 저장하고 있습니다. 로그인한 상태로 다시 열면 계정에 저장됩니다.':'계정 저장소 응답이 늦어 이 브라우저에만 저장하고 있습니다. 새로고침하면 다시 연결을 시도합니다.';
+ boot();
+}
+async function initStore(){
+ const c=window.claude;
+ if(!c?.use){useLocal('nodb');return}
+ let done=false;
+ const t=setTimeout(()=>{if(!done){done=true;useLocal('slow')}},10000);
+ try{
+  const[db,user]=await Promise.all([c.use('db'),c.use('user')]);
+  if(!db||!user){done=true;clearTimeout(t);useLocal('nodb');return}
+  const id=await user.id();
+  S.db=db;S.base='data/users/'+id+'/days';
+  db.collection(S.base).onSnapshot(snap=>{
+   const d={};snap.docs.forEach(x=>{const v=x.data();if(v?.date)d[v.date]=v});
+   S.days=d;
+   if(!done){done=true;clearTimeout(t)}
+   const first=S.mode!=='db';S.mode='db';$('storeNote').hidden=true;
+   if(first)boot();else refresh();
+  },err=>{if(!done){done=true;clearTimeout(t);useLocal('nodb')}else toast('불러오기 실패: 새로고침해 주세요')});
+ }catch(e){if(!done){done=true;clearTimeout(t);useLocal('nodb')}}
+}
+async function put(k,r){
+ S.days[k]=r;
+ if(S.mode==='db')await S.db.doc(S.base+'/'+k).set(r);
+ else try{localStorage.setItem(LS,JSON.stringify(S.days))}catch(e){}
+}
+async function del(k){
+ delete S.days[k];
+ if(S.mode==='db')await S.db.doc(S.base+'/'+k).delete();
+ else try{localStorage.setItem(LS,JSON.stringify(S.days))}catch(e){}
+}
+
+// ---------- save ----------
+let tt;
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
+async function save(withNow){
+ const k=S.date,r=readForm();
+ if(withNow){r.bed=Math.round(minsInto(k));$('bed').value=clock(r.bed)}
+ const rec={...(S.days[k]||{}),...r,date:k,savedAt:new Date().toISOString()};
+ try{await put(k,rec);S.draft=readForm();refresh();toast(withNow?'잠든 시각 '+clock(r.bed)+' 저장했습니다':'저장했습니다')}
+ catch(e){toast('저장하지 못했습니다. 연결을 확인하고 다시 눌러 주세요')}
+}
+$('sleepNow').addEventListener('click',()=>save(true));
+$('saveBtn').addEventListener('click',()=>save(false));
+$('backBtn').addEventListener('click',()=>openDay(recDay()));
+let armed=0;
+$('delBtn').addEventListener('click',async()=>{
+ if(!armed){armed=1;$('delBtn').textContent='한 번 더 누르면 지웁니다';setTimeout(()=>{armed=0;$('delBtn').textContent='이 날 기록 지우기'},4000);return}
+ armed=0;$('delBtn').textContent='이 날 기록 지우기';
+ try{await del(S.date);fillForm(null,S.date);S.draft=readForm();refresh();toast(md(S.date)+' 기록을 지웠습니다')}catch(e){toast('지우지 못했습니다')}
+});
+function openDay(k){S.date=k;fillForm(S.days[k],k);S.draft=readForm();location.hash='log';show('log')}
+
+// ---------- history ----------
+function histDays(){
+ const last=recDay();const ks=Object.keys(S.days).sort();
+ let first=ks[0]&&ks[0]<add(last,-13)?ks[0]:add(last,-13);
+ if(first<add(last,-365))first=add(last,-365);
+ const out=[];for(let k=last;k>=first;k=add(k,-1))out.push(k);return out;
+}
+function drawHistory(){
+ const rows=histDays();
+ $('list').innerHTML=rows.map(k=>{
+  const r=S.days[k],n=night(k);
+  if(!r)return '<button type="button" class="row miss" data-k="'+k+'"><span class="d">'+mdw(k)+' → '+md(add(k,1))+'<small>기록 없음</small></span><span class="s"></span><span class="fill">채우기</span></button>';
+  const sl=n?.len!=null?'<b>'+dur(n.len)+'</b> '+clock(n.bed)+' → '+clock(n.wake):n?.bed!=null?clock(n.bed)+' 잠듦, 다음 날 기상 미기록':'잠든 시각 미기록';
+  const extra=[r.nap!=null?'낮잠 '+NAP[r.nap]:'',r.doze!=null?'졸음 '+DOZE[r.doze]:''].filter(Boolean).join(', ');
+  return '<button type="button" class="row" data-k="'+k+'"><span class="d">'+mdw(k)+' → '+md(add(k,1))+'<small>'+esc(extra||r.memo||'')+'</small></span><span class="s">'+sl+'</span><span class="dots">'+
+   (r.cond?'<span class="dot" style="--k:var(--c'+r.cond+')" title="컨디션">'+r.cond+'</span>':'')+(r.stress?'<span class="dot st" title="스트레스">'+r.stress+'</span>':'')+'</span></button>';
+ }).join('');
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)openDay(b.dataset.k)});
+
+// ---------- csv ----------
+function csv(){
+ const H=['밤','컨디션','스트레스','일어난 시각','잠든 시각','다음 날 기상','밤잠(분)','낮잠','졸음','야식','공부량','휴대폰(분)','노트북(분)','직전 활동','직전 졸림','메모'];
+ const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const rows=Object.keys(S.days).sort().map(k=>{const r=S.days[k],n=night(k);
+  return[k+'~'+add(k,1),r.cond,r.stress,r.wake==null?'':clock(r.wake),r.bed==null?'':clock(r.bed),n?.wake==null?'':clock(n.wake),n?.len??'',r.nap==null?'':NAP[r.nap],r.doze==null?'':DOZE[r.doze],r.snack?'예':'',r.study==null?'':STUDY[r.study],r.phone,r.laptop,ACTN[r.act]||'',r.sleepy==null?'':SLEEPY[r.sleepy],r.memo].map(q).join(',')});
+ return '\ufeff'+[H.join(','),...rows].join('\n');
+}
+$('csvCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv());toast('CSV를 복사했습니다')}catch(e){toast('복사하지 못했습니다')}});
+$('csvSave').addEventListener('click',async()=>{try{const dl=await window.claude.use('downloads');await dl.save({filename:'sleep-log-'+recDay()+'.csv',data:csv()});toast('CSV를 내려받았습니다')}catch(e){if(e?.code!=='declined')toast('내려받지 못했습니다. CSV 복사를 써 주세요')}});
+(async()=>{try{const dl=await window.claude?.use?.('downloads');if(dl)$('csvSave').hidden=false}catch(e){}})();
+addEventListener('claude:export',e=>e.detail.setRows('#list',Object.keys(S.days).sort().map(k=>{const r=S.days[k],n=night(k);return{'밤':k+'~'+add(k,1),'컨디션':r.cond??'','스트레스':r.stress??'','잠든 시각':r.bed==null?'':clock(r.bed),'밤잠':n?.len!=null?dur(n.len):'','메모':r.memo||''}})));
+
+// ---------- analysis ----------
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const sd=a=>{const m=mean(a);return a.length>1?Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)):0};
+function corr(xs,ys){const mx=mean(xs),my=mean(ys);let a=0,b=0,c=0;xs.forEach((x,i)=>{a+=(x-mx)*(ys[i]-my);b+=(x-mx)**2;c+=(ys[i]-my)**2});return b&&c?a/Math.sqrt(b*c):0}
+function samples(){
+ const out=[];
+ for(const k of Object.keys(S.days).sort()){
+  const r=S.days[k];if(r.cond==null)continue;
+  const p=night(add(k,-1)),pp=night(add(k,-2)),pr=S.days[add(k,-1)];
+  const lens=[p,pp,night(add(k,-3))].map(x=>x?.len).filter(x=>x!=null);
+  out.push({k,cond:r.cond,
+   sleepH:p?.len!=null?p.len/60:null,
+   bedH:p?.bed!=null?p.bed/60:null,
+   bedShift:p?.bed!=null&&pp?.bed!=null?Math.abs(p.bed-pp.bed)/60:null,
+   midShift:p?.mid!=null&&pp?.mid!=null?Math.abs(p.mid-pp.mid)/60:null,
+   avg3:lens.length>=2?mean(lens)/60:null,
+   sleepy:pr?.sleepy!=null?pr.sleepy+1:null,snack:pr?(pr.snack?1:0):null,act:pr?.act??null,
+   wakeH:r.wake!=null?r.wake/60:null,nap:r.nap!=null?NAPMID[r.nap]:0,doze:r.doze!=null?r.doze+1:0,
+   stress:r.stress??null,study:r.study!=null?STUDYMID[r.study]:null,phone:r.phone!=null?r.phone/60:null,laptop:r.laptop!=null?r.laptop/60:null,
+   wd:parse(k).getDay()});
+ }
+ return out;
+}
+const hrs=v=>(Math.round(v*10)/10)+'시간';
+const FACT=[
+ ['sleepH','밤','수면 시간',v=>dur(v*60)],
+ ['bedH','밤','잠든 시각',v=>clock(v*60)],
+ ['bedShift','밤','잠든 시각 변화',v=>hrs(v)],
+ ['midShift','밤','수면 중간 시점 변화',v=>hrs(v)],
+ ['avg3','밤','최근 3일 평균 수면',v=>dur(v*60)],
+ ['sleepy','밤','자기 직전 졸림',v=>(Math.round(v*10)/10)+' / 3'],
+ ['snack','밤','야식',v=>Math.round(v*100)+'%'],
+ ['wakeH','날','일어난 시각',v=>clock(v*60)],
+ ['nap','날','낮잠',v=>Math.round(v)+'분'],
+ ['doze','날','졸음',v=>(Math.round(v*10)/10)+' / 3'],
+ ['stress','날','스트레스',v=>(Math.round(v*10)/10)+' / 5'],
+ ['study','날','공부량',v=>hrs(v)],
+ ['phone','날','휴대폰 사용',v=>hrs(v)],
+ ['laptop','날','노트북 사용',v=>hrs(v)]];
+function compare(sm){
+ const good=sm.filter(s=>s.cond>=4),bad=sm.filter(s=>s.cond<=2);
+ return FACT.map(([f,g,label,fmt])=>{
+  const all=sm.map(s=>s[f]).filter(v=>v!=null),G=good.map(s=>s[f]).filter(v=>v!=null),B=bad.map(s=>s[f]).filter(v=>v!=null);
+  if(G.length<2||B.length<2)return{f,g,label,fmt,ok:false,ng:G.length,nb:B.length};
+  const gm=mean(G),bm=mean(B),s=sd(all)||1;
+  return{f,g,label,fmt,ok:true,gm,bm,d:(gm-bm)/s,lo:Math.min(...all),hi:Math.max(...all),ng:G.length,nb:B.length};
+ });
+}
+function drawAnalysis(){
+ const sm=samples(),n=sm.length,good=sm.filter(s=>s.cond>=4).length,bad=sm.filter(s=>s.cond<=2).length;
+ const rows=compare(sm),ok=rows.filter(r=>r.ok).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+ const top=ok.find(r=>Math.abs(r.d)>=.5&&r.ng>=3&&r.nb>=3);
+ if(!n){$('aTitle').textContent='아직 기록이 없습니다';$('aSub').textContent='오늘 밤부터 기록하면 여기에 분석이 쌓입니다. 컨디션 좋은 날(4~5)과 나쁜 날(1~2)이 각각 3일 이상 모이면 비교를 시작하고, 믿을 만한 결과는 3~4주부터입니다.'}
+ else if(!top){$('aTitle').textContent='기록 '+n+'일째';$('aSub').textContent=good<3||bad<3?'좋은 날 '+good+'일, 나쁜 날 '+bad+'일이 모였습니다. 각각 3일 이상 모이면 비교를 시작합니다.':'아직 좋은 날과 나쁜 날 사이에 뚜렷한 차이를 보이는 항목이 없습니다.'}
+ else{const pre=top.g==='밤'?'전날 밤 ':'그날 ';$('aTitle').textContent='가장 큰 차이는 '+pre+top.label;
+  $('aSub').textContent='좋은 날 평균 '+top.fmt(top.gm)+', 나쁜 날 평균 '+top.fmt(top.bm)+'. '+(n<21?'아직 '+n+'일치라 우연일 수 있습니다.':n+'일치 기록 기준입니다.')}
+ const lens=Object.keys(S.days).map(night).filter(x=>x?.len!=null).map(x=>x.len);
+ const conds=sm.map(s=>s.cond);
+ $('figs').innerHTML=[[Object.keys(S.days).length+'일','기록한 날'],[lens.length?dur(mean(lens)):'없음','평균 밤잠'],[conds.length?(Math.round(mean(conds)*10)/10)+'':'없음','평균 컨디션'],[good+' / '+bad,'좋은 날 / 나쁜 날']].map(([b,s])=>'<div class="fig"><b>'+b+'</b><span>'+s+'</span></div>').join('');
+ // comparison rows
+ const show=[...ok,...rows.filter(r=>!r.ok)];
+ $('cmp').innerHTML=n?show.map(r=>{
+  const nm='<span class="n">'+r.label+'<small>'+(r.g==='밤'?'전날 밤':'그날')+'</small></span>';
+  if(!r.ok)return '<div class="cr">'+nm+'<div class="dumb"></div><span class="v">데이터 부족</span></div>';
+  const span=r.hi-r.lo||1,p=v=>8+(v-r.lo)/span*84,big=Math.abs(r.d)>=.5&&r.ng>=3&&r.nb>=3;
+  return '<div class="cr'+(big?' hot':'')+'">'+nm+'<div class="dumb"><span class="ln" style="left:'+Math.min(p(r.gm),p(r.bm))+'%;width:'+Math.abs(p(r.gm)-p(r.bm))+'%"></span><span class="b" style="left:'+p(r.bm)+'%"></span><span class="g" style="left:'+p(r.gm)+'%"></span></div><span class="v"><b>'+r.fmt(r.gm)+'</b> / '+r.fmt(r.bm)+(big?'<br><span class="flag">차이 큼</span>':'')+'</span></div>';
+ }).join(''):'<div class="empty">기록이 쌓이면 항목별 비교가 나타납니다.</div>';
+ // categorical
+ const cat=(keyf,labels,el)=>{
+  const g={};sm.forEach(s=>{const c=keyf(s);if(c==null)return;(g[c]=g[c]||[]).push(s.cond)});
+  const ks=labels.filter(([c])=>g[c]);
+  $(el).innerHTML=ks.length?ks.map(([c,l])=>{const m=mean(g[c]);return '<div class="br"><span>'+l+'</span><span class="tr"><i style="width:'+(m/5*100)+'%"></i></span><span>'+(Math.round(m*10)/10)+'점, '+g[c].length+'일</span></div>'}).join(''):'<div class="empty">기록이 쌓이면 나타납니다.</div>';
+ };
+ cat(s=>s.act,ACT,'byAct');
+ cat(s=>s.wd,[1,2,3,4,5,6,0].map(i=>[i,WD[i]+'요일']),'byDay');
+ // pattern change
+ const ps=sm.filter(s=>s.midShift!=null);
+ const full=ps.filter(s=>s.sleepH!=null);
+ let v;
+ if(full.length<8)v='수면 중간 시점 변화를 계산할 수 있는 날이 <b>'+full.length+'일</b>입니다. 이틀 연속 잠든 시각과 다음 날 기상 시각이 모두 있어야 하고, 8일 이상 모이면 판단을 시작합니다.';
+ else{
+  const x=full.map(s=>s.midShift),y=full.map(s=>s.cond),z=full.map(s=>s.sleepH);
+  const rxy=corr(x,y),rxz=corr(x,z),ryz=corr(y,z),part=(1-rxz**2)*(1-ryz**2)>0?(rxy-rxz*ryz)/Math.sqrt((1-rxz**2)*(1-ryz**2)):0;
+  const word=r=>Math.abs(r)<.2?'거의 관계가 없습니다':(r>0?'변화가 클수록 컨디션이 ':'변화가 클수록 컨디션이 ')+(r>0?'좋은':'나쁜')+(Math.abs(r)<.4?' 경향이 약하게 있습니다':' 경향이 뚜렷합니다');
+  v=full.length+'일 기준, 패턴 변화와 다음 날 컨디션은 <b>'+word(rxy)+'</b> (상관 '+rxy.toFixed(2)+'). 수면 시간 영향을 빼고 보면 '+word(part)+' (상관 '+part.toFixed(2)+').'+(Math.abs(rxy)>=.2&&Math.abs(part)<.2?' 처음 보인 관계는 수면 시간 차이 때문이었을 가능성이 큽니다.':'')+(full.length<21?' 아직 표본이 적어 우연일 수 있습니다.':'');
+ }
+ $('verdict').innerHTML=v;
+ // after a big shift
+ const avg=mean(sm.map(s=>s.cond));
+ const big=ps.filter(s=>s.midShift>=1.5).map(s=>s.k);
+ const after=[0,1,2].map(i=>{const c=big.map(k=>S.days[add(k,i)]?.cond).filter(x=>x!=null);return[i,c]});
+ $('after').innerHTML=big.length>=2?'<p class="hint" style="margin:0">중간 시점이 1.5시간 이상 움직인 '+big.length+'번 뒤의 평균 컨디션 (전체 평균 '+(Math.round(avg*10)/10)+')</p>'+after.map(([i,c])=>c.length?'<div class="br"><span>'+(i?i+'일 뒤':'바로 다음 날')+'</span><span class="tr"><i style="width:'+(mean(c)/5*100)+'%"></i></span><span>'+(Math.round(mean(c)*10)/10)+'점, '+c.length+'일</span></div>':'').join(''):'';
+ drawTrend();drawScatter(ps);
+}
+function svgSize(el){return Math.max(280,el.clientWidth||el.parentNode.clientWidth||600)}
+function drawTrend(){
+ const el=$('trend'),W=svgSize(el),H=220,L=30,R=30,T=12,B=26;
+ const last=recDay(),days=[];for(let i=27;i>=0;i--)days.push(add(last,-i));
+ const bw=(W-L-R)/28,y1=h=>T+(H-T-B)*(1-Math.min(h,12)/12),y2=c=>T+(H-T-B)*(1-(c-1)/4);
+ let s='';
+ [0,4,8,12].forEach(h=>{s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y1(h)+'" y2="'+y1(h)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(L-6)+'" y="'+(y1(h)+4)+'" fill="var(--mute)" font-size="12" text-anchor="end">'+h+'h</text>'});
+ [1,3,5].forEach(c=>{s+='<text x="'+(W-R+6)+'" y="'+(y2(c)+4)+'" fill="var(--moon)" font-size="12">'+c+'</text>'});
+ const pts=[];
+ days.forEach((k,i)=>{const x=L+i*bw,n=night(add(k,-1)),r=S.days[k];
+  if(n?.len!=null)s+='<rect x="'+(x+bw*.18)+'" y="'+y1(n.len/60)+'" width="'+(bw*.64)+'" height="'+(H-B-y1(n.len/60))+'" rx="3" fill="var(--panel2)"/>';
+  if(r?.cond)pts.push([x+bw/2,y2(r.cond),r.cond]);
+  if(i%7===0||i===27)s+='<text x="'+(x+bw/2)+'" y="'+(H-6)+'" fill="var(--mute)" font-size="12" text-anchor="middle">'+md(k)+'</text>';
+ });
+ if(pts.length>1)s+='<polyline points="'+pts.map(p=>p[0]+','+p[1]).join(' ')+'" fill="none" stroke="var(--moon)" stroke-width="2" stroke-opacity=".5"/>';
+ pts.forEach(p=>s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="var(--c'+p[2]+')"/>');
+ el.setAttribute('viewBox','0 0 '+W+' '+H);el.setAttribute('width',W);el.innerHTML=s;
+}
+function drawScatter(ps){
+ const el=$('scatter'),W=svgSize(el),H=240,L=34,R=12,T=12,B=34;
+ const mx=Math.max(3,...ps.map(s=>Math.ceil(s.midShift))),x=v=>L+(W-L-R)*v/mx,y=c=>T+(H-T-B)*(1-(c-1)/4);
+ let s='';
+ [1,2,3,4,5].forEach(c=>{s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(c)+'" y2="'+y(c)+'" stroke="var(--line)"/><text x="'+(L-8)+'" y="'+(y(c)+4)+'" fill="var(--mute)" font-size="12" text-anchor="end">'+c+'</text>'});
+ for(let h=0;h<=mx;h++)s+='<text x="'+x(h)+'" y="'+(H-14)+'" fill="var(--mute)" font-size="12" text-anchor="middle">'+h+'h</text>';
+ s+='<text x="'+(W-R)+'" y="'+(H-1)+'" fill="var(--mute)" font-size="12" text-anchor="end">중간 시점 변화량</text>';
+ ps.forEach((p,i)=>{const j=((i*37)%9-4)*1.6;s+='<circle cx="'+x(p.midShift)+'" cy="'+(y(p.cond)+j)+'" r="6" fill="var(--c'+p.cond+')" fill-opacity=".85"/>'});
+ if(!ps.length)s+='<text x="'+(W/2)+'" y="'+(H/2)+'" fill="var(--mute)" font-size="14" text-anchor="middle">아직 점이 없습니다</text>';
+ el.setAttribute('viewBox','0 0 '+W+' '+H);el.setAttribute('width',W);el.innerHTML=s;
+}
+const ro=new ResizeObserver(()=>{if(S.view==='analysis'&&S.mode!=='wait'){drawTrend();drawScatter(samples().filter(s=>s.midShift!=null))}});
+ro.observe($('v-analysis'));
+
+// ---------- views ----------
+function show(v){
+ S.view=v;
+ for(const x of['log','history','analysis']){$('v-'+x).hidden=x!==v;$('n-'+x).toggleAttribute('aria-current',x===v);if(x===v)$('n-'+x).setAttribute('aria-current','page')}
+ refresh();
+}
+function refresh(){
+ if(S.mode==='wait')return;
+ if(S.view==='log')drawHero();
+ if(S.view==='history')drawHistory();
+ if(S.view==='analysis')drawAnalysis();
+}
+const route=()=>{const h=location.hash.slice(1);show(['log','history','analysis'].includes(h)?h:'log')};
+addEventListener('hashchange',route);
+
+let booted=false,restore=null;
+function boot(){
+ if(booted){refresh();return}booted=true;
+ if(restore?.date){S.date=restore.date;fillForm({...(S.days[restore.date]||{}),...restore.form},restore.date)}
+ else{S.date=recDay();fillForm(S.days[S.date],S.date)}
+ S.draft=readForm();
+ route();
+}
+window.claude?.hot?.snapshot?.(()=>({date:S.date,form:readForm()}));
+const start=d=>{restore=d&&d.date?d:null;initStore()};
+$('when').textContent='불러오는 중';
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
