@@ -73,7 +73,7 @@ textarea{min-height:88px;resize:vertical}
 .btn.danger{color:var(--warm);border-color:transparent}
 .btn.small{min-height:44px;padding:0 16px;font-size:15px}
 .bedset{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.bedset select{width:auto;min-width:92px}
+.bedset input{width:auto;min-width:140px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:24px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 
@@ -156,7 +156,7 @@ textarea{min-height:88px;resize:vertical}
     <legend>오늘 하루</legend>
     <div class="q"><span class="lab">컨디션 <small>낮 12시부터 밤 12시까지</small></span><div id="g-cond"></div></div>
     <div class="q"><span class="lab">스트레스</span><div id="g-stress"></div></div>
-    <div class="q"><label class="lab" for="wake">오늘 아침 일어난 시각</label><select id="wake"></select></div>
+    <div class="q"><label class="lab" for="wake">오늘 아침 일어난 시각</label><input type="time" id="wake" min="00:00" max="12:00"></div>
    </fieldset>
    <fieldset>
     <legend>낮에 잔 것</legend>
@@ -183,7 +183,7 @@ textarea{min-height:88px;resize:vertical}
    </fieldset>
    <div class="acts">
     <button type="button" class="btn main" id="sleepNow">지금 잔다</button>
-    <div class="bedset"><label for="bedH" class="hint">잠든 시각</label><select id="bedH" aria-label="잠든 시"></select><select id="bedM" aria-label="잠든 분"></select><button type="button" class="btn small" id="saveBtn">저장</button></div>
+    <div class="bedset"><label for="bed" class="hint">잠든 시각</label><input type="time" id="bed"><button type="button" class="btn small" id="saveBtn">저장</button></div>
     <button type="button" class="btn small" id="backBtn" hidden>오늘 밤 기록으로</button>
     <button type="button" class="btn small danger" id="delBtn" hidden>이 날 기록 지우기</button>
    </div>
@@ -252,10 +252,8 @@ $('g-doze').innerHTML=seg('doze',DOZE.map((t,i)=>[i,t]));
 $('g-study').innerHTML=seg('study',STUDY.map((t,i)=>[i,t]));
 $('g-act').innerHTML=seg('act',ACT);
 $('g-sleepy').innerHTML=seg('sleepy',SLEEPY.map((t,i)=>[i,t]));
-{let o='<option value="">시</option>';for(const h of[18,19,20,21,22,23,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17])o+='<option value="'+h+'">'+pad(h)+'시</option>';$('bedH').innerHTML=o;
- o='';for(let m=0;m<60;m+=5)o+='<option value="'+m+'">'+pad(m)+'분</option>';$('bedM').innerHTML=o}
-const setBed=b=>{if(b==null){$('bedH').value='';$('bedM').value='0';return}const t=((Math.round(b/5)*5)%1440+1440)%1440;$('bedH').value=String(Math.floor(t/60));$('bedM').value=String(t%60)};
-{let o='<option value="">선택</option>';for(let m=0;m<=720;m+=10)o+='<option value="'+m+'">'+clock(m)+'</option>';$('wake').innerHTML=o}
+const tmin=v=>{if(!v)return null;const[h,m]=v.split(':').map(Number);return h*60+m};
+const setBed=b=>{$('bed').value=b==null?'':clock(b)};
 
 const S={days:{},mode:'wait',db:null,base:'',view:'log',date:null,draft:null};
 const f=$('f');
@@ -271,9 +269,8 @@ const num=id=>{const v=$(id).value;return v===''?null:Math.max(0,Number(v))};
 const hm=p=>{const h=num(p+'H'),m=num(p+'M');return h==null&&m==null?null:Math.round((h||0)*60+(m||0))};
 function readForm(){
  const n=x=>x==null?null:Number(x);
- let bed=null;const bh=$('bedH').value;
- if(bh!==''){const h=Number(bh),m=Number($('bedM').value||0);bed=h*60+m+(h<12?1440:0)}
- return{cond:n(rv('cond')),stress:n(rv('stress')),wake:$('wake').value===''?null:Number($('wake').value),
+ let bed=tmin($('bed').value);if(bed!=null&&bed<720)bed+=1440;
+ return{cond:n(rv('cond')),stress:n(rv('stress')),wake:tmin($('wake').value),
   nap:$('napOn').checked?n(rv('nap')):null,napOn:$('napOn').checked,doze:$('dozeOn').checked?n(rv('doze')):null,dozeOn:$('dozeOn').checked,
   study:n(rv('study')),phone:hm('phone'),laptop:hm('laptop'),snack:$('snack').checked,act:rv('act'),sleepy:n(rv('sleepy')),
   memo:$('memo').value.trim(),bed};
@@ -282,7 +279,7 @@ function fillForm(r,k){
  r=r||{};
  setR('cond',r.cond);setR('stress',r.stress);setR('nap',r.nap);setR('doze',r.doze);setR('study',r.study);setR('act',r.act);setR('sleepy',r.sleepy);
  let w=r.wake;if(w==null&&!r.savedAt&&parse(k).getDay()!==0)w=WAKE_DEFAULT;
- $('wake').value=w==null?'':String(w);
+ $('wake').value=w==null?'':clock(w);
  $('napOn').checked=r.napOn??r.nap!=null;$('dozeOn').checked=r.dozeOn??r.doze!=null;
  const sp=(p,v)=>{$(p+'H').value=v==null?'':Math.floor(v/60);$(p+'M').value=v==null?'':v%60};
  sp('phone',r.phone);sp('laptop',r.laptop);
@@ -379,7 +376,8 @@ let tt;
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
 async function save(withNow){
  const k=S.date,r=readForm();
- if(withNow){r.bed=Math.round(minsInto(k)/5)*5;setBed(r.bed)}
+ if(r.wake!=null&&r.wake>720){toast('일어난 시각은 0시~12시 사이로 넣어 주세요');$('wake').focus();return}
+ if(withNow){r.bed=Math.round(minsInto(k));setBed(r.bed)}
  const rec={...(S.days[k]||{}),...r,date:k,savedAt:new Date().toISOString()};
  try{await put(k,rec);S.draft=readForm();refresh();toast(withNow?'잠든 시각 '+clock(r.bed)+' 저장했습니다':'저장했습니다')}
  catch(e){toast('저장하지 못했습니다. 연결을 확인하고 다시 눌러 주세요')}
